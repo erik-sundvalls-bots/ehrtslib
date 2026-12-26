@@ -32,11 +32,14 @@ import {
   type InputMode,
   type OutputFormat,
   resolveInputDeserializerSettings,
+  resolveOperationalTemplate,
   type SimplifiedInputSettings,
   type TemplateGenerationMode,
   validateTemplateInput,
   workspaceForConversion,
 } from "./converter.ts";
+import { mountDemoZ3VerifyPanel } from "./z3-verify-panel.ts";
+import type * as openehr_am from "../../../am/openehr_am.ts";
 
 import type {
   JsonDeserializationConfig,
@@ -219,6 +222,42 @@ function setupEventListeners() {
 
   setupTemplateFileUpload();
   setupTemplateAdGitLoad();
+  mountDemoZ3VerifyPanel({
+    resolveTemplate: () => {
+      const options = gatherConversionOptions();
+      const inputEditor = getDemoEditor("template-input-text");
+      const text = inputEditor?.value.trim() ?? "";
+      return resolveOperationalTemplate(text, options) as
+        | openehr_am.OPERATIONAL_TEMPLATE
+        | openehr_am.ARCHETYPE;
+    },
+    getGenerationMode: () => {
+      const sel = document.getElementById(
+        "template-generation-mode",
+      ) as HTMLSelectElement | null;
+      const v = sel?.value;
+      return v === "minimal" || v === "maximal" ? v : "example";
+    },
+    getLanguage: () => {
+      const sel = document.getElementById(
+        "template-generation-language",
+      ) as HTMLSelectElement | null;
+      return sel?.value?.trim() || undefined;
+    },
+    onSynthesizedInstance: async (instance) => {
+      const options = gatherConversionOptions();
+      const result = await convert(JSON.stringify(instance, null, 2), {
+        ...options,
+        inputMode: "instance",
+        inputFormat: "json",
+      });
+      if (result.success && result.outputs) {
+        updateOutputs(result.outputs);
+      } else if (!result.success) {
+        showError(result.error ?? "Failed to format synthesized instance");
+      }
+    },
+  });
 
   // Input editors
   const inputEditor = getDemoEditor("input-text");

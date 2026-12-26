@@ -114,6 +114,21 @@ try {
     }
     console.log("✅ Assets copied to docs/demo/");
 
+    // Stage pinned Z3 WASM browser runtime (lazy-loaded on demand; never in bundle.js)
+    const { stageZ3BrowserAssets } = await import(
+        toFileUrl(join(projectRoot, "scripts", "fetch_z3_wasm.ts")).href
+    );
+    try {
+        await stageZ3BrowserAssets(projectRoot, join(outDir, "vendor", "z3"));
+        console.log("✅ Staged Z3 WASM browser runtime → docs/demo/vendor/z3/");
+    } catch (err) {
+        if (Deno.env.get("CI")) throw err;
+        console.warn(
+            "⚠️  Could not stage Z3 WASM runtime (offline?):",
+            err instanceof Error ? err.message : String(err),
+        );
+    }
+
 } catch (error) {
     console.error("❌ Build failed:", error);
     Deno.exit(1);

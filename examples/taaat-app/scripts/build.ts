@@ -69,6 +69,21 @@ try {
   await copy(join(publicDir, "prototype.html"), join(outDir, "prototype.html"), { overwrite: true });
   await copy(join(publicDir, "prototype.css"), join(outDir, "prototype.css"), { overwrite: true });
 
+  // Stage pinned Z3 WASM browser runtime (gitignored; lazy-loaded on demand)
+  const { stageZ3BrowserAssets } = await import(
+    toFileUrl(join(projectRoot, "scripts", "fetch_z3_wasm.ts")).href
+  );
+  try {
+    await stageZ3BrowserAssets(projectRoot, join(outDir, "vendor", "z3"));
+    console.log("Staged Z3 WASM browser runtime → docs/taaat/vendor/z3/");
+  } catch (err) {
+    if (Deno.env.get("CI")) throw err;
+    console.warn(
+      "Could not stage Z3 WASM runtime (offline?):",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+
   console.log("TAAAT build complete → docs/taaat/");
 } catch (error) {
   console.error("Build failed:", error);

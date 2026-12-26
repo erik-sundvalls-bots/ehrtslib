@@ -34,7 +34,7 @@ In-process tests under `test_data/tests/validation/veredictum_*.test.ts` replay 
 
 Archetype-authored rules live on `ARCHETYPE.invariants` (ADL2 `rules`). Collect them with `collectArchetypeAssertions` / `validateArchetypeRules` (`validation/archetype_rules.ts`) and evaluate with `InvariantEvaluator`. That is separate from **RM class invariants** enforced by `RMSpecificationValidator.validateInstance` (BMM catalogue).
 
-MVP rule evaluation covers `for_all`, `there_exists`, and common operators. Remaining work is fuller expression-language coverage and Archie `RMObjectValidator` parity — see [roadmap.md](maintainers/roadmap.md) Phase 6b follow-ups and [formal-verification-z3.md](maintainers/formal-verification-z3.md) for the planned static Z3 / SMT-LIB2 verification and shared typed expression AST.
+`InvariantEvaluator` and `bmm_invariant_eval.ts` share the typed expression AST in `validation/expression_ast.ts` (covering `for_all`, `there_exists`, arithmetic `+`/`-`/`*`/`/`/unary `-`, `$var/sub/path`, and common operators). Optional static satisfiability, dead-branch, subsumption, and Z3-guided synthesis live in `ehrtslib/verification-smt` and `ehrtslib/verification-z3` — see [formal-verification-z3.md](maintainers/formal-verification-z3.md) ([#384](https://github.com/ErikSundvall/ehrtslib/issues/384)). Remaining work is fuller expression-language coverage and Archie `RMObjectValidator` parity — see [roadmap.md](maintainers/roadmap.md) Phase 6b follow-ups.
 
 ## Archie parity
 

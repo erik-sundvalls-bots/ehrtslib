@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8">
@@ -498,6 +498,30 @@
                 </div>
                 <div class="demo-editor-host input-textarea" id="template-input-text"></div>
               </div>
+              <details id="z3-verify-panel" class="z3-verify-panel">
+                <summary>Formal verification (optional Z3 WASM — loads on demand)</summary>
+                <div class="z3-verify-body">
+                  <div class="z3-verify-actions">
+                    <button type="button" id="z3-btn-verify" class="btn btn-secondary btn-sm">
+                      Verify consistency &amp; dead branches
+                    </button>
+                    <button type="button" id="z3-btn-generate" class="btn btn-secondary btn-sm">
+                      Generate Z3-valid sample
+                    </button>
+                    <button type="button" id="z3-btn-export-smt" class="btn btn-secondary btn-sm">
+                      Export SMT-LIB2
+                    </button>
+                    <button type="button" id="z3-btn-cancel" class="btn btn-secondary btn-sm" hidden>
+                      Cancel
+                    </button>
+                    <progress id="z3-progress" class="z3-spinner" aria-label="Running Z3 solver" hidden></progress>
+                  </div>
+                  <p id="z3-status" class="z3-status" role="status" aria-live="polite">
+                    Idle. Z3 (~6 MB gzipped) runs in a plain Web Worker and is downloaded only when clicked.
+                  </p>
+                  <pre class="z3-output" role="region" aria-label="Z3 verification output" tabindex="0"><code id="z3-output-code"></code></pre>
+                </div>
+              </details>
             </div>
           </div>
         </div>

@@ -614,7 +614,7 @@ export function resolveWebTemplate(
   }
 }
 
-function resolveOperationalTemplate(
+export function resolveOperationalTemplate(
   input: string,
   options: ConversionOptions,
 ): unknown {

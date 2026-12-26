@@ -28,6 +28,7 @@
     "spec/**/*.ts",
     "contribution_builder/**/*.ts",
     "addons/**/*.ts",
+    "verification/**/*.ts",
     "test_data/tests/**/*.ts",
     "scripts/**/*.ts"
   ],

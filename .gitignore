@@ -30,3 +30,7 @@ serialization/zipehr/examples/
 test_data/xsd/openehr-its-xml/components/
 test_data/xsd/openehr-its-xml/UPSTREAM-LICENSE
 test_data/xsd/openehr-its-xml/.stamp
+
+# Z3 WASM runtime cache and staged browser assets (never commit .wasm)
+.cache/
+docs/taaat/vendor/z3/

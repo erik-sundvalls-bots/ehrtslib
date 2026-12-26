@@ -1,43 +1,28 @@
 /**
  * Evaluate a subset of openEHR Expression Language used by BMM class invariants.
  *
- * Expressions that use an operator or call this module does not implement
- * return `undefined` (skip). They are not reported as violations.
+ * Uses the shared typed AST from `./expression_ast.ts`. Expressions that use
+ * an operator or call this module does not implement return `undefined` (skip)
+ * from {@link evaluateBmmExpression}, while {@link inspectBmmExpressionSupport}
+ * reports the explicit reason.
  */
 
 import { OpenEHRTerminologyService } from "../term/terminology_service.ts";
 import { BMM_CONSTANTS } from "./bmm_invariants.generated.ts";
+import {
+  type BmmExpr,
+  type BmmSupportResult,
+  inspectBmmExpressionSupport,
+} from "./expression_ast.ts";
+
+export { inspectBmmExpressionSupport };
+export type { BmmExpr, BmmSupportResult };
 
 const UNSUPPORTED = Symbol("unsupported");
 
 type Val = unknown;
 
-interface NameExpr {
-  t: "name";
-  v: string;
-}
-interface CallExpr {
-  t: "call";
-  x: Expr;
-  args: Expr[];
-}
-interface MemberExpr {
-  t: "member";
-  x: Expr;
-  name: string;
-}
-type Expr =
-  | { t: "void" }
-  | { t: "bool"; v: boolean }
-  | { t: "str"; v: string }
-  | { t: "num"; v: number }
-  | NameExpr
-  | { t: "not"; x: Expr }
-  | { t: "binop"; op: string; l: Expr; r: Expr }
-  | MemberExpr
-  | CallExpr;
-
-const astCache = new Map<string, Expr | typeof UNSUPPORTED>();
+const astCache = new Map<string, BmmSupportResult>();
 
 /** `true` / `false` when the expression is decided, otherwise skip. */
 export function evaluateBmmExpression(
@@ -46,13 +31,13 @@ export function evaluateBmmExpression(
 ): boolean | undefined {
   const text = expression.trim();
   if (!text) return undefined;
-  let ast = astCache.get(text);
-  if (ast === undefined) {
-    ast = parseExpression(text);
-    astCache.set(text, ast);
+  let parsed = astCache.get(text);
+  if (parsed === undefined) {
+    parsed = inspectBmmExpressionSupport(text);
+    astCache.set(text, parsed);
   }
-  if (ast === UNSUPPORTED) return undefined;
-  const value = evalExpr(ast, target);
+  if (!parsed.supported) return undefined;
+  const value = evalExpr(parsed.ast, target);
   if (value === UNSUPPORTED || typeof value !== "boolean") return undefined;
   return value;
 }
@@ -91,265 +76,7 @@ export function attributeNamesInExpression(expression: string): string[] {
   return names;
 }
 
-function parseExpression(text: string): Expr | typeof UNSUPPORTED {
-  try {
-    const parser = new Parser(tokenize(text));
-    const expr = parser.parseImplies();
-    if (!parser.atEnd()) return UNSUPPORTED;
-    return expr;
-  } catch {
-    return UNSUPPORTED;
-  }
-}
-
-class Parser {
-  private i = 0;
-  constructor(private readonly tokens: Token[]) {}
-
-  atEnd(): boolean {
-    return this.peek().k === "eof";
-  }
-
-  parseImplies(): Expr {
-    let left = this.parseXor();
-    while (this.eatOp("implies")) {
-      left = { t: "binop", op: "implies", l: left, r: this.parseXor() };
-    }
-    return left;
-  }
-
-  parseXor(): Expr {
-    let left = this.parseOr();
-    while (this.eatOp("xor")) {
-      left = { t: "binop", op: "xor", l: left, r: this.parseOr() };
-    }
-    return left;
-  }
-
-  parseOr(): Expr {
-    let left = this.parseAnd();
-    while (this.eatOp("or")) {
-      left = { t: "binop", op: "or", l: left, r: this.parseAnd() };
-    }
-    return left;
-  }
-
-  parseAnd(): Expr {
-    let left = this.parseNot();
-    while (this.peekOp("and") || this.peekOp("and then")) {
-      const tok = this.tokens[this.i];
-      if (tok.k !== "op") break;
-      const op = tok.v;
-      this.i++;
-      left = { t: "binop", op, l: left, r: this.parseNot() };
-    }
-    return left;
-  }
-
-  parseNot(): Expr {
-    if (this.eatOp("not")) return { t: "not", x: this.parseNot() };
-    return this.parseCmp();
-  }
-
-  parseCmp(): Expr {
-    let left = this.parsePostfix();
-    const peeked = this.peek();
-    const op = peeked.k === "op" ? peeked.v : "";
-    if (["=", "/=", "<", ">", "<=", ">="].includes(op)) {
-      this.i++;
-      left = { t: "binop", op, l: left, r: this.parsePostfix() };
-    }
-    return left;
-  }
-
-  parsePostfix(): Expr {
-    let expr = this.parsePrimary();
-    while (true) {
-      if (this.eatPunct(".")) {
-        const name = this.expectId();
-        if (this.eatPunct("(")) {
-          expr = {
-            t: "call",
-            x: { t: "member", x: expr, name },
-            args: this.parseArgs(),
-          };
-        } else {
-          expr = { t: "member", x: expr, name };
-        }
-        continue;
-      }
-      if (this.eatPunct("(")) {
-        expr = { t: "call", x: expr, args: this.parseArgs() };
-        continue;
-      }
-      break;
-    }
-    return expr;
-  }
-
-  parsePrimary(): Expr {
-    const tok = this.peek();
-    if (tok.k === "num") {
-      this.i++;
-      return { t: "num", v: tok.v };
-    }
-    if (tok.k === "str") {
-      this.i++;
-      return { t: "str", v: tok.v };
-    }
-    if (tok.k === "punct" && tok.v === "(") {
-      this.i++;
-      const inner = this.parseImplies();
-      this.expectPunct(")");
-      return inner;
-    }
-    if (tok.k === "id") {
-      this.i++;
-      if (tok.v === "Void" || tok.v === "void") return { t: "void" };
-      if (tok.v === "True" || tok.v === "true") return { t: "bool", v: true };
-      if (tok.v === "False" || tok.v === "false") {
-        return { t: "bool", v: false };
-      }
-      return { t: "name", v: tok.v };
-    }
-    throw new Error("primary");
-  }
-
-  private parseArgs(): Expr[] {
-    const args: Expr[] = [];
-    if (this.eatPunct(")")) return args;
-    args.push(this.parseImplies());
-    while (this.eatPunct(",")) args.push(this.parseImplies());
-    this.expectPunct(")");
-    return args;
-  }
-
-  private peek(): Token {
-    return this.tokens[this.i] ?? { k: "eof" };
-  }
-
-  private peekOp(op: string): boolean {
-    const tok = this.peek();
-    return tok.k === "op" && tok.v === op;
-  }
-
-  private eatOp(op: string): boolean {
-    if (!this.peekOp(op)) return false;
-    this.i++;
-    return true;
-  }
-
-  private eatPunct(v: string): boolean {
-    const tok = this.peek();
-    if (tok.k === "punct" && tok.v === v) {
-      this.i++;
-      return true;
-    }
-    return false;
-  }
-
-  private expectPunct(v: string): void {
-    if (!this.eatPunct(v)) throw new Error(v);
-  }
-
-  private expectId(): string {
-    const tok = this.peek();
-    if (tok.k !== "id") throw new Error("id");
-    this.i++;
-    return tok.v;
-  }
-}
-
-type Token =
-  | { k: "id"; v: string }
-  | { k: "str"; v: string }
-  | { k: "num"; v: number }
-  | { k: "op"; v: string }
-  | { k: "punct"; v: string }
-  | { k: "eof" };
-
-function tokenize(text: string): Token[] {
-  const tokens: Token[] = [];
-  let i = 0;
-  const isId = (c: string) => /[A-Za-z_]/.test(c);
-  const isIdCont = (c: string) => /[A-Za-z0-9_]/.test(c);
-  while (i < text.length) {
-    const c = text[i];
-    if (/\s/.test(c)) {
-      i++;
-      continue;
-    }
-    if (
-      c === '"' || c === "“" || c === "”" || c === "'" || c === "‘" || c === "’"
-    ) {
-      const end = c === "“" ? "”" : c === "‘" ? "’" : c;
-      i++;
-      let s = "";
-      while (i < text.length && text[i] !== end) {
-        s += text[i];
-        i++;
-      }
-      i++;
-      tokens.push({ k: "str", v: s });
-      continue;
-    }
-    if (/[0-9]/.test(c)) {
-      let s = "";
-      while (i < text.length && /[0-9.]/.test(text[i])) {
-        s += text[i];
-        i++;
-      }
-      tokens.push({ k: "num", v: Number(s) });
-      continue;
-    }
-    if (c === "/" && text[i + 1] === "=") {
-      tokens.push({ k: "op", v: "/=" });
-      i += 2;
-      continue;
-    }
-    if ((c === "<" || c === ">") && text[i + 1] === "=") {
-      tokens.push({ k: "op", v: c + "=" });
-      i += 2;
-      continue;
-    }
-    if ("=<>".includes(c)) {
-      tokens.push({ k: "op", v: c });
-      i++;
-      continue;
-    }
-    if ("().,".includes(c)) {
-      tokens.push({ k: "punct", v: c });
-      i++;
-      continue;
-    }
-    if (isId(c)) {
-      let s = "";
-      while (i < text.length && isIdCont(text[i])) {
-        s += text[i];
-        i++;
-      }
-      if (s === "and") {
-        const rest = text.slice(i).match(/^\s+then\b/);
-        if (rest) {
-          tokens.push({ k: "op", v: "and then" });
-          i += rest[0].length;
-          continue;
-        }
-      }
-      if (["and", "or", "xor", "not", "implies"].includes(s)) {
-        tokens.push({ k: "op", v: s });
-      } else {
-        tokens.push({ k: "id", v: s });
-      }
-      continue;
-    }
-    throw new Error(`bad char ${c}`);
-  }
-  tokens.push({ k: "eof" });
-  return tokens;
-}
-
-function evalExpr(expr: Expr, ctx: unknown): Val {
+function evalExpr(expr: BmmExpr, ctx: unknown): Val {
   switch (expr.t) {
     case "void":
       return null;
@@ -366,6 +93,11 @@ function evalExpr(expr: Expr, ctx: unknown): Val {
       if (v === UNSUPPORTED || typeof v !== "boolean") return UNSUPPORTED;
       return !v;
     }
+    case "neg": {
+      const v = evalExpr(expr.x, ctx);
+      if (v === UNSUPPORTED || typeof v !== "number") return UNSUPPORTED;
+      return -v;
+    }
     case "binop":
       return evalBinop(expr.op, expr.l, expr.r, ctx);
     case "member":
@@ -375,7 +107,7 @@ function evalExpr(expr: Expr, ctx: unknown): Val {
   }
 }
 
-function evalBinop(op: string, left: Expr, right: Expr, ctx: unknown): Val {
+function evalBinop(op: string, left: BmmExpr, right: BmmExpr, ctx: unknown): Val {
   if (op === "implies") {
     const l = evalExpr(left, ctx);
     if (l === UNSUPPORTED || typeof l !== "boolean") return UNSUPPORTED;
@@ -411,11 +143,18 @@ function evalBinop(op: string, left: Expr, right: Expr, ctx: unknown): Val {
     if (op === ">") return l > r;
     if (op === "<=") return l <= r;
     if (op === ">=") return l >= r;
+    if (op === "+") return l + r;
+    if (op === "-") return l - r;
+    if (op === "*") return l * r;
+    if (op === "/") return r === 0 ? UNSUPPORTED : l / r;
   }
   return UNSUPPORTED;
 }
 
-function evalCall(expr: CallExpr, ctx: unknown): Val {
+function evalCall(
+  expr: { t: "call"; x: BmmExpr; args: BmmExpr[] },
+  ctx: unknown,
+): Val {
   if (expr.x.t === "name") {
     if (expr.x.v === "is_null" && expr.args.length === 0) {
       return isNullValue(ctx);

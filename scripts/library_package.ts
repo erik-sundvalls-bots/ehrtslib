@@ -41,6 +41,7 @@ export const LIBRARY_PACKAGES = [
   "term",
   "terminology_data",
   "validation",
+  "verification",
 ] as const;
 
 /**
@@ -56,6 +57,8 @@ export const LIBRARY_CLOSURE_ROOTS = [
   "validation/mod.ts",
   "meta/mod.ts",
   "spec/mod.ts",
+  "verification/smt/mod.ts",
+  "verification/z3/mod.ts",
 ] as const;
 
 /** Top-level paths that belong to the repository, not the published library. */
@@ -142,6 +145,12 @@ export function libraryAssetNames(version: string): LibraryAssetNames {
         entry: "serialization/asciidoc/mod.ts",
         file: `${prefix}-serialization-asciidoc.min.js`,
         label: "AsciiDoc codec (`serialization/asciidoc/mod.ts`)",
+      },
+      {
+        id: "verification-smt",
+        entry: "verification/smt/mod.ts",
+        file: `${prefix}-verification-smt.min.js`,
+        label: "Pure-TS SMT-LIB2 verifier (`verification/smt/mod.ts`, no WASM)",
       },
     ],
   };

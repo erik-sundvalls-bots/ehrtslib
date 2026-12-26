@@ -1899,6 +1899,100 @@ body {
     z-index: 1;
 }
 
+/* ==========================================
+   Optional Z3 Formal Verification Panel
+   ========================================== */
+.z3-verify-panel {
+    margin-top: 0.75rem;
+    border: 1px solid var(--border-medium);
+    border-radius: 6px;
+    background: var(--bg-secondary);
+}
+
+.z3-verify-panel > summary {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.z3-verify-body {
+    padding: 0.65rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.z3-verify-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.z3-status {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.z3-status[data-state="ok"] { color: #047857; }
+.z3-status[data-state="warn"] { color: #b45309; }
+.z3-status[data-state="err"] { color: #b91c1c; }
+
+.z3-output {
+    margin: 0;
+    padding: 0.55rem 0.65rem;
+    max-height: 15rem;
+    overflow: auto;
+    border-radius: 4px;
+    background: var(--bg-code);
+    color: var(--text-code);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+progress.z3-spinner:indeterminate {
+    --size: 18px;
+    --thickness: 2px;
+    --spinner-color: var(--primary-color, #2563eb);
+    --track-color: #cbd5e1;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    appearance: none;
+    background: conic-gradient(var(--spinner-color) 160deg, transparent 0) var(--track-color);
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), black calc(100% - var(--thickness)));
+    animation: z3-spin 1.2s linear infinite;
+}
+
+progress.z3-spinner:indeterminate::-webkit-progress-bar,
+progress.z3-spinner:indeterminate::-webkit-progress-value,
+progress.z3-spinner:indeterminate::-moz-progress-bar {
+    display: none;
+    background: none;
+}
+
+@media (forced-colors: active) {
+    progress.z3-spinner:indeterminate {
+        forced-color-adjust: none;
+        --spinner-color: CanvasText;
+        --track-color: Canvas;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    progress.z3-spinner:indeterminate {
+        animation-duration: 6s;
+    }
+}
+
+@keyframes z3-spin {
+    to { rotate: 1turn; }
+}
+
 .output-view-tab-icon {
     flex-shrink: 0;
 }
