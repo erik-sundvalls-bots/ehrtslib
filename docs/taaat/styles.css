@@ -598,6 +598,137 @@ sl-details.family-acc::part(header) {
   margin: 0.35rem 0 0.85rem;
 }
 
+.taaat-z3-toggle,
+.taaat-z3-btn {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.taaat-z3-toggle:hover,
+.taaat-z3-btn:hover:not(:disabled) {
+  background: #eef2f7;
+}
+
+.taaat-z3-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.taaat-z3-panel {
+  margin: 0 0.75rem 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #f8fafc;
+}
+
+.taaat-z3-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.taaat-z3-head h2 {
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.taaat-z3-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+
+.taaat-z3-baseline {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.taaat-z3-status {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.taaat-z3-status[data-state="ok"] { color: #047857; }
+.taaat-z3-status[data-state="warn"] { color: #b45309; }
+.taaat-z3-status[data-state="err"] { color: #b91c1c; }
+
+.z3-findings-list {
+  margin: 0.25rem 0 0.4rem;
+  padding-left: 1.2rem;
+  font-size: 0.76rem;
+}
+
+.z3-finding-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent, #2563eb);
+  text-decoration: underline;
+  font-family: ui-monospace, monospace;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.taaat-z3-output {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  max-height: 11rem;
+  overflow: auto;
+  border-radius: 4px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.74rem;
+}
+
+progress.taaat-z3-spinner:indeterminate {
+  --size: 16px;
+  --thickness: 2px;
+  --spinner-color: #2563eb;
+  --track-color: #cbd5e1;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  appearance: none;
+  background: conic-gradient(var(--spinner-color) 160deg, transparent 0) var(--track-color);
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), black calc(100% - var(--thickness)));
+  animation: taaat-z3-spin 1.2s linear infinite;
+}
+
+progress.taaat-z3-spinner:indeterminate::-webkit-progress-bar,
+progress.taaat-z3-spinner:indeterminate::-webkit-progress-value,
+progress.taaat-z3-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+@media (forced-colors: active) {
+  progress.taaat-z3-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.taaat-z3-spinner:indeterminate {
+    animation-duration: 6s;
+  }
+}
+
+@keyframes taaat-z3-spin {
+  to { rotate: 1turn; }
+}
+
 .version-dialog-actions button {
   background: var(--accent);
   color: #fff;

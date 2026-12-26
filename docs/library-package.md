@@ -26,7 +26,7 @@ The zip contains:
 - entries: `mod.ts`, `openehr_rm.ts`, `openehr_am.ts`, `openehr_base.ts`,
   `openehr_lang.ts`, `openehr_term.ts`
 - packages: `am/`, `base/`, `rm/`, `lang/`, `meta/`, `parser/`, `generation/`,
-  `serialization/`, `spec/`, `term/`, `validation/`, `terminology_data/`
+  `serialization/`, `spec/`, `term/`, `validation/`, `verification/`, `terminology_data/`
 - `deno.json` (name, version, `exports`, import map) and `LICENSE`
 - `import-map.json` and this guide as `LIBRARY_PACKAGE.md`
 
@@ -118,8 +118,9 @@ the Release download.
 | `ehrtslib-<version>-serialization.min.js` | `serialization/mod.ts` (JSON/YAML) | `https://cdn.jsdelivr.net/gh/ErikSundvall/ehrtslib@v0.3.1/serialization/mod.ts` |
 | `ehrtslib-<version>-serialization-markdown.min.js` | `serialization/markdown/mod.ts` | `https://cdn.jsdelivr.net/gh/ErikSundvall/ehrtslib@v0.3.1/serialization/markdown/mod.ts` |
 | `ehrtslib-<version>-serialization-asciidoc.min.js` | `serialization/asciidoc/mod.ts` | `https://cdn.jsdelivr.net/gh/ErikSundvall/ehrtslib@v0.3.1/serialization/asciidoc/mod.ts` |
+| `ehrtslib-<version>-verification-smt.min.js` | `verification/smt/mod.ts` (pure TS, no WASM) | `https://cdn.jsdelivr.net/gh/ErikSundvall/ehrtslib@v0.3.1/verification/smt/mod.ts` |
 
-Optional Deno exports: `ehrtslib/serialization-markdown`, `ehrtslib/serialization-asciidoc` (see `serialization/documents-codecs.md`).
+Optional Deno exports: `ehrtslib/serialization-markdown`, `ehrtslib/serialization-asciidoc` (see `serialization/documents-codecs.md`), `ehrtslib/verification-smt` (pure TS, zero WASM), and `ehrtslib/verification-z3` (pinned `z3-wasm-singlethread` adapter; see `docs/maintainers/formal-verification-z3.md`).
 
 The core and full barrels export `am`, `base`, `lang`, `term`, `generation`,
 `meta`, and `validation`. Only `mod_full.ts` / the full `.min.js` includes

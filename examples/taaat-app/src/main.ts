@@ -67,6 +67,8 @@ import {
   slValue,
 } from "./sl.ts";
 import { mountCopyOriginalDialog } from "./copy-dialog.ts";
+import { mountTaaatZ3Panel } from "./z3-verify-panel.ts";
+import type * as openehr_am from "../../../am/openehr_am.ts";
 
 import {
   commitGitHubFile,
@@ -955,6 +957,38 @@ export function initApp(): void {
   setupFilter();
   setupLocalFiles();
   setupCopyOriginal();
+  mountTaaatZ3Panel({
+    resolveModel: () => {
+      if (activeFilePath) {
+        const file = workspace.getFile(activeFilePath);
+        if (
+          file?.loadResult?.kind === "template" ||
+          file?.loadResult?.kind === "template_json" ||
+          file?.loadResult?.kind === "operational_template"
+        ) {
+          return workspace.resolveOperational().operationalTemplate;
+        }
+      }
+      if (activeResource) {
+        return activeResource as unknown as
+          | openehr_am.OPERATIONAL_TEMPLATE
+          | openehr_am.ARCHETYPE;
+      }
+      throw new Error("Load a template or archetype first.");
+    },
+    getModelLabel: () => activeFilePath ?? "active model",
+    onSelectPath: (aomPath, nodeId) => {
+      const tree = currentTree();
+      if (!tree) return;
+      const nodes = flattenDefinitionTree(tree);
+      const match = nodes.find((n) => n.path === aomPath) ??
+        (nodeId ? nodes.find((n) => n.nodeId === nodeId) : undefined);
+      if (match) {
+        selectedNode = match;
+        refreshWorkspace();
+      }
+    },
+  });
   refreshWorkspace();
   updateGitHubActionState();
 }

@@ -7,7 +7,9 @@
     "./contribution-builder": "./contribution_builder/mod.ts",
     "./contribution-builder-automerge": "./addons/cb_automerge/mod.ts",
     "./serialization-markdown": "./serialization/markdown/mod.ts",
-    "./serialization-asciidoc": "./serialization/asciidoc/mod.ts"
+    "./serialization-asciidoc": "./serialization/asciidoc/mod.ts",
+    "./verification-smt": "./verification/smt/mod.ts",
+    "./verification-z3": "./verification/z3/mod.ts"
   },
   "nodeModulesDir": "auto",
   "publish": {
@@ -42,7 +44,8 @@
     "@asciidoctor/core": "npm:@asciidoctor/core@3.0.2"
   },
   "tasks": {
-    "test": "deno task refresh:openehr-its-xml && deno test test_data/tests/ --allow-read --allow-env --allow-net --allow-run --allow-write --allow-sys --no-check",
+    "test": "deno task refresh:openehr-its-xml && deno task fetch:z3 && deno test test_data/tests/ --allow-read --allow-env --allow-net --allow-run --allow-write --allow-sys --no-check",
+    "fetch:z3": "deno run -A scripts/fetch_z3_wasm.ts",
     "check": "deno check openehr_*.ts base/*.ts rm/*.ts am/mod.ts am/openehr_am.ts lang/*.ts term/*.ts meta/mod.ts serialization/terse_format.ts serialization/terse_strings.ts serialization/typescript/typescript_constructor_serializer.ts",
     "check:all": "deno check mod.ts base/*.ts rm/*.ts am/*.ts am/util/mod.ts lang/*.ts term/*.ts parser/mod.ts serialization/mod.ts validation/mod.ts generation/mod.ts meta/mod.ts spec/mod.ts contribution_builder/mod.ts",
     "generate:rm-meta": "deno run --allow-read --allow-net --allow-write tasks/generate_rm_meta.ts",

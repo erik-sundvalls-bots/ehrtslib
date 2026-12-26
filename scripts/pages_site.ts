@@ -262,6 +262,11 @@ async function publishBuiltBleedingEdge(
     (pkg === "library" && await taaatTreeIsPublishable(taaat));
   if (replaceTaaat && await taaatTreeIsPublishable(taaat)) {
     await replaceDir(taaat, join(outDir, "taaat"));
+  } else if (await directoryNonEmpty(join(taaat, "vendor", "z3"))) {
+    await replaceDir(
+      join(taaat, "vendor", "z3"),
+      join(outDir, "taaat", "vendor", "z3"),
+    );
   }
 }
 

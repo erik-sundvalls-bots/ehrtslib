@@ -1,6 +1,6 @@
 # Formal verification and Z3 constraint solving in ehrtslib
 
-**Status:** Design plan (no implementation code yet).  
+**Status:** Implemented (E0–E3) in [#384](https://github.com/ErikSundvall/ehrtslib/issues/384).  
 **Related consumers:** [regionstockholm/intehrgrator#41](https://github.com/regionstockholm/intehrgrator/issues/41), `erik-sundvalls-bots/fhirconnect-ts`, **Demo** (`examples/demo-app/`), **TAAAT** (`examples/taaat-app/`), and **Contribution Builder** (`contribution_builder/`).  
 **Solver runtime:** [regionstockholm/z3-wasm-singlethread v0.1.0](https://github.com/regionstockholm/z3-wasm-singlethread/releases/tag/v0.1.0) (single-threaded WASM build of Z3 5.3.2; runs in Deno/Node and plain browser Web Workers without COOP/COEP headers, so it works on GitHub Pages).
 
@@ -117,16 +117,16 @@ No concrete RM instance is required. Queries use `:named` top-level assertions s
 
 | Phase | Deliverable | Exit criteria |
 |---|---|---|
-| **E0 — AST & IR alignment** | Typed BEOM/BMM constraint IR + extract normalized OPT constraint graph (`occurrences`, `cardinality`, `C_ATTRIBUTE_TUPLE`, `C_DV_QUANTITY`, `C_TERMINOLOGY_CODE`, `rules`, `BMM_INVARIANTS`). | Pure TS unit tests on `test_data/opt14` and `test_data/archie-tests`; zero WASM yet. |
-| **E1 — Pure SMT emitter + Template consistency** | `ehrtslib/verification-smt` subpath (`mod.ts` unchanged) emitting `.smt2` + symbol map + `SmtSolver` port (`z3-wasm-singlethread v0.1.0`); `checkTemplateSatisfiability` + dead-branch detection + unsat-core reporting. | Synthetic contradictory OPT + real CKM fixtures pass in Deno; `ehrtslib-core.min.js` byte size unchanged. |
-| **E2 — Z3-guided RM instance & counterexample synthesis** | SMT-LIB2 model parser + materializer bridging `RMInstanceGenerator`; mandatory `TemplateValidator` + `validateArchetypeRules` replay check. | Synthesizes valid instances for templates with `rules` (`blood_pressure.v2`, NEWS2/Apgar, tuples) where greedy generation fails. |
-| **E3 — Subsumption & browser UI** | `checkTemplateSubsumption(tOld, tNew)` + lazy-loaded Z3 panel in Demo / TAAAT (Playwright test on plain static HTTP without COOP/COEP). | Browser check runs on GitHub Pages-style static server (`crossOriginIsolated === false`). |
+| **E0 — AST & IR alignment** ✅ | Typed BEOM/BMM constraint IR + extract normalized OPT constraint graph (`occurrences`, `cardinality`, `C_ATTRIBUTE_TUPLE`, `C_DV_QUANTITY`, `C_TERMINOLOGY_CODE`, `rules`, `BMM_INVARIANTS`). | Pure TS unit tests on `test_data/opt14` and `test_data/archie-tests`; zero WASM yet. |
+| **E1 — Pure SMT emitter + Template consistency** ✅ | `ehrtslib/verification-smt` subpath (`mod.ts` unchanged) emitting `.smt2` + symbol map + `SmtSolver` port (`z3-wasm-singlethread v0.1.0`); `checkTemplateSatisfiability` + dead-branch detection + unsat-core reporting. | Synthetic contradictory OPT + real CKM fixtures pass in Deno; `ehrtslib-core.min.js` byte size unchanged. |
+| **E2 — Z3-guided RM instance & counterexample synthesis** ✅ | SMT-LIB2 model parser + materializer bridging `RMInstanceGenerator`; mandatory `TemplateValidator` + `validateArchetypeRules` replay check. | Synthesizes valid instances for templates with `rules` (`blood_pressure.v2`, NEWS2/Apgar, tuples) where greedy generation fails. |
+| **E3 — Subsumption & browser UI** ✅ | `checkTemplateSubsumption(tOld, tNew)` + lazy-loaded Z3 panel in Demo / TAAAT (Playwright test on plain static HTTP without COOP/COEP). | Browser check runs on GitHub Pages-style static server (`crossOriginIsolated === false`). |
 
 ---
 
-## Open questions
+## Resolved design decisions
 
-1. **Package boundary:** Ship as an export subpath (`ehrtslib/verification-smt` in `deno.json` + separate bundle) or an `addons/` module like `addons/cb_automerge/`? (Prefer `ehrtslib/verification-smt` pure-TS emitter + optional `z3-wasm-singlethread` runner adapter so downstream apps can supply their own pinned worker.)
-2. **Regex `C_STRING` patterns:** Which ADL/OPT regex features (`str.in_re`) translate safely to Z3's regex theory vs requiring uninterpreted fallback + replay filtering?
-3. **Deterministic `:rlimit` validation:** Confirm exact `:rlimit` option behavior and cross-platform determinism in `regionstockholm/z3-wasm-singlethread v0.1.0` before freezing evidence manifests.
-4. **UCUM unit compatibility:** Should unit-equivalence checks (e.g., `mm[Hg]` vs `kPa` in `DV_QUANTITY` / FHIR `Quantity`) be encoded via a finite unit-conversion table in `ehrtslib`, or left to `UcumService` post-validation?
+1. **Package boundary:** Shipped as optional `deno.json` export subpaths `ehrtslib/verification-smt` (pure-TS emitter, optional `ehrtslib-<version>-verification-smt.min.js` bundle, zero WASM) and `ehrtslib/verification-z3` (pinned `z3-wasm-singlethread v0.1.0` Deno & plain Web Worker adapters). `.wasm` binaries are never committed — `scripts/fetch_z3_wasm.ts` (`deno task fetch:z3`) fetches and SHA-256-verifies them into `.cache/z3-wasm-singlethread/` and stages them into `docs/{demo,taaat}/vendor/z3/` at build time.
+2. **Regex `C_STRING` patterns:** `verification/smt/regex_smt.ts` translates a safe ADL/JS regex subset into SMT-LIB2 `RegLan` (`str.in_re`), flags unsupported constructs (lookarounds, backreferences, etc.) in the assumptions manifest, and enforces exact regex matching during the mandatory replay validation gate.
+3. **Deterministic `:rlimit` validation:** Confirmed `:rlimit` and `:timeout` work in `regionstockholm/z3-wasm-singlethread v0.1.0` (Z3 5.3.2). When `:rlimit` triggers `(error "... push canceled")`, the WASM wrapper wraps the stdout buffer inside an outer `(error "...")` envelope; `verification/smt/batch_protocol.ts` unwraps that envelope when echo markers are present and classifies limit/cancellation errors as `"unknown"` (never `"unsat"`).
+4. **UCUM unit compatibility:** `verification/smt/ucum_table.ts` provides an opt-in finite table of common clinical linear UCUM conversions (e.g. `mm[Hg]` ⇄ `kPa`), while `TemplateValidator`'s `UcumService` check remains authoritative in the mandatory replay validation gate.

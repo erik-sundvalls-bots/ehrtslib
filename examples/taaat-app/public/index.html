@@ -142,6 +142,60 @@
         size="small">
         Download
       </sl-button>
+      <button
+        type="button"
+        id="verify-model-btn"
+        class="taaat-z3-toggle"
+        aria-expanded="false"
+        aria-controls="taaat-z3-panel"
+      >
+        Verify model (Z3)
+      </button>
+    </section>
+
+    <section
+      id="taaat-z3-panel"
+      class="taaat-z3-panel"
+      aria-label="Formal verification"
+      hidden
+    >
+      <div class="taaat-z3-head">
+        <h2>Formal verification (optional Z3 WASM)</h2>
+        <button type="button" id="taaat-z3-close" class="taaat-z3-btn">Close</button>
+      </div>
+      <div class="taaat-z3-actions">
+        <button type="button" id="taaat-z3-run" class="taaat-z3-btn">
+          Check consistency &amp; dead branches
+        </button>
+        <button type="button" id="taaat-z3-snapshot" class="taaat-z3-btn">
+          Snapshot baseline
+        </button>
+        <button type="button" id="taaat-z3-upload-baseline" class="taaat-z3-btn">
+          Upload baseline…
+        </button>
+        <input
+          type="file"
+          id="taaat-z3-baseline-file"
+          accept=".opt,.adl,.adls,.t.json,.xml,text/plain,application/json"
+          hidden
+        >
+        <button type="button" id="taaat-z3-compare" class="taaat-z3-btn" disabled>
+          Check upgrade (T_new ⊑ T_old)
+        </button>
+        <button type="button" id="taaat-z3-export-smt" class="taaat-z3-btn">
+          Export SMT-LIB2
+        </button>
+        <button type="button" id="taaat-z3-cancel" class="taaat-z3-btn" hidden>
+          Cancel
+        </button>
+        <progress id="taaat-z3-progress" class="taaat-z3-spinner" aria-label="Running Z3 solver" hidden></progress>
+        <span id="taaat-z3-baseline-label" class="taaat-z3-baseline">No baseline</span>
+      </div>
+      <p id="taaat-z3-status" class="taaat-z3-status" role="status" aria-live="polite">
+        Idle. Z3 loads lazily in a plain Web Worker when requested.
+      </p>
+      <div id="taaat-z3-findings"></div>
+      <pre class="taaat-z3-output" role="region" aria-label="Verification output" tabindex="0"><code id="taaat-z3-output-code"></code></pre>
     </section>
 
     <section class="facet-legend" id="facet-legend"
