@@ -84,7 +84,7 @@ export class ADL14Serializer {
       indent: config?.indent ?? "    ",
       rmRelease: config?.rmRelease ?? "1.0.4",
     };
-    this.inner = new Adl14DefinitionSerializer({ indent: this.config.indent });
+    this.inner = new Adl14InnerSerializer({ indent: this.config.indent });
   }
 
   serialize(archetype: openehr_am.ARCHETYPE): string {
@@ -490,6 +490,144 @@ function formatBindingSection(
   }
   lines.push(`    >`);
   return lines.join("\n");
+}
+
+/** ADL 1.4 tuple items must be primitive constraints; they cannot be `{*}`. */
+class Adl14InnerSerializer extends Adl14DefinitionSerializer {
+  protected override serializeQuantity(
+    quantity: openehr_am.C_QUANTITY,
+    level: number,
+  ): string {
+    const adl = super.serializeQuantity(quantity, level);
+    const lines = adl.trimEnd().split("\n");
+    const tupleStart = lines.findIndex((line, i) =>
+      i > 0 &&
+      /^\s*\[(?:units|magnitude|precision)(?:,\s*(?:units|magnitude|precision))*\] matches \{\s*$/
+        .test(line)
+    );
+    if (tupleStart < 0) return adl;
+    const columns = lines[tupleStart].trim()
+      .replace(/^\[/, "").replace(/\] matches \{$/, "").split(/,\s*/);
+    const tupleEnd = lines.indexOf(
+      this.getIndent(level + 1) + "}",
+      tupleStart + 1,
+    );
+    if (tupleEnd < 0) return adl;
+
+    type Cell = { value: string; assumed?: string };
+    const rows: Cell[][] = [];
+    let unsupported = false;
+    for (const line of lines.slice(tupleStart + 1, tupleEnd)) {
+      const row = line.trim().replace(/,$/, "");
+      const cells: Cell[] = [];
+      if (row.startsWith("[") && row.endsWith("]")) {
+        for (const raw of splitQuantityList(row.slice(1, -1), ",")) {
+          const text = raw.trim();
+          if (!text.startsWith("{") || !text.endsWith("}")) break;
+          const parts = splitQuantityList(text.slice(1, -1), ";");
+          cells.push({
+            value: parts[0].trim(),
+            ...(parts.length > 1
+              ? { assumed: parts.slice(1).join(";").trim() }
+              : {}),
+          });
+        }
+      }
+      if (cells.length !== columns.length) {
+        unsupported = true;
+        continue;
+      }
+      rows.push(cells);
+    }
+    if (!rows.some((row) => row.some((cell) => cell.value === "*"))) return adl;
+    if (unsupported) {
+      throw new Error(
+        "ADL14Serializer: cannot convert quantity tuple with unconstrained cells",
+      );
+    }
+
+    const i0 = this.getIndent(level);
+    const i1 = this.getIndent(level + 1);
+    const i2 = this.getIndent(level + 2);
+    const i3 = this.getIndent(level + 3);
+    const head = this.cObjectHead(
+      quantity.rm_type_name || "DV_QUANTITY",
+      quantity,
+      level,
+    );
+    if (head.trim() !== "DV_QUANTITY") {
+      throw new Error(
+        "ADL14Serializer: ADL 1.4 C_DV_QUANTITY cannot represent a node id or occurrences on a quantity constraint",
+      );
+    }
+    if (tupleEnd !== lines.length - 2) {
+      throw new Error(
+        "ADL14Serializer: cannot convert quantity constraint with additional attributes",
+      );
+    }
+
+    const out = [`${i0}C_DV_QUANTITY <`];
+    for (const line of lines.slice(1, tupleStart)) {
+      const property = /^\s*property matches \{(.*)\}\s*$/.exec(line);
+      if (!property) {
+        throw new Error(
+          "ADL14Serializer: cannot convert quantity constraint property",
+        );
+      }
+      out.push(`${i1}property = <${property[1]}>`);
+    }
+    out.push(`${i1}list = <`);
+    const assumed: [string, string][] = [];
+    rows.forEach((row, index) => {
+      out.push(`${i2}["${index + 1}"] = <`);
+      row.forEach((cell, j) => {
+        const column = columns[j];
+        if (cell.value !== "*") {
+          let value = cell.value;
+          // Single numeric tuple values are written without interval bars.
+          if (
+            column !== "units" &&
+            /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(value)
+          ) {
+            value = `|${value}|`;
+          }
+          out.push(`${i3}${column} = <${value}>`);
+        }
+        if (cell.assumed !== undefined) assumed.push([column, cell.assumed]);
+      });
+      out.push(`${i2}>`);
+    });
+    out.push(`${i1}>`);
+    if (assumed.length) {
+      out.push(`${i1}assumed_value = <`);
+      for (const [column, value] of assumed) {
+        out.push(`${i2}${column} = <${value}>`);
+      }
+      out.push(`${i1}>`);
+    }
+    out.push(`${i0}>`);
+    return out.join("\n") + "\n";
+  }
+}
+
+/** Split generated tuple text, ignoring separators inside quoted strings. */
+function splitQuantityList(text: string, separator: "," | ";"): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted && ch === "\\") {
+      i++;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (!quoted && ch === separator) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
 }
 
 /** Round-trip metrics for tests. */
