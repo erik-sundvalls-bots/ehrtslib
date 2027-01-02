@@ -8,6 +8,7 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **ADL 1.4 code constraints.** `ADL14Serializer` writes lists of local and external codes as one ADL 1.4 constraint and preserves assumed values ([#402](https://github.com/ErikSundvall/ehrtslib/issues/402)).
 - **Web Template annotations for ADL2 OPTs.** `normalizeAnnotationPath()` now canonicalizes bracketed ADL2 `id`-codes to ADL 1.4 `at`-codes (preserving HRIDs and name predicates), and `WebTemplateBuilder` falls back to raw AOM node paths for `isPathArchetypeRef` roots, so `buildWebTemplate(opt)` and `createTemplateLabelResolver(opt)` match flattened ADL2 `opt.annotations` (including `ui.*` and `L10n.*` entries from `template_overlay`s) onto `at`-coded Web Template `aqlPath`s ([#388](https://github.com/ErikSundvall/ehrtslib/issues/388)).
 - **ADL2 template flattening annotations.** `flattenToOperationalTemplate()` now preserves `annotations` from the source template, its specialisation parent chain, and all inlined `template_overlay` / archetype fillers on `opt.annotations`, re-prefixing each inlined filler's annotation paths to its flattened mount path so repeated overlays on the same base archetype keep distinct per-overlay annotations in OPT2 ([#386](https://github.com/ErikSundvall/ehrtslib/issues/386)).
 

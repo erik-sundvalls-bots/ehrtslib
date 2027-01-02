@@ -5,6 +5,10 @@
 import * as openehr_am from "../am/openehr_am.ts";
 import { ADL2Serializer } from "./adl2_serializer.ts";
 import {
+  enableAdl14CodeConstraints,
+  toAdl14CodeConstraints,
+} from "./adl14_code_constraints.ts";
+import {
   expandAcConstraintsInAdl,
   idToAtCode,
   rewriteAdl2CodesInTextWithMap,
@@ -42,6 +46,7 @@ export class ADL14Serializer {
   serialize(archetype: openehr_am.ARCHETYPE): string {
     this.warnings = [];
     this.assertSerializableDefinition(archetype);
+    enableAdl14CodeConstraints(this.inner);
     let adl = this.inner.serialize(archetype);
     adl = this.toAdl14Header(adl, archetype);
     adl = this.insertConceptSection(adl, archetype);
@@ -73,6 +78,7 @@ export class ADL14Serializer {
     adl = stripValueSetsBlock(adl);
     adl = this.wrapTermDefinitionItems(adl);
     adl = this.insertTermBindings(adl, archetype, rewritten.map);
+    adl = toAdl14CodeConstraints(adl);
     return adl.trimEnd() + "\n";
   }
 
