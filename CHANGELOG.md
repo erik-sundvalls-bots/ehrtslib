@@ -8,6 +8,7 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **ADL tuple assumed real values.** `ADL14Serializer` and `ADL2Serializer` now write whole-number assumed real values in tuples with a decimal point (for example `125.0` instead of `125`), so other ADL 1.4 parsers can read them. Assumed integer values are unchanged ([#410](https://github.com/ErikSundvall/ehrtslib/issues/410)).
 - **ADL 1.4 code constraints.** `ADL14Serializer` writes lists of local and external codes as one ADL 1.4 constraint and preserves assumed values ([#402](https://github.com/ErikSundvall/ehrtslib/issues/402)).
 - **ADL 1.4 quantity constraints.** `ADL14Serializer` writes quantity constraints with partially unconstrained fields as `C_DV_QUANTITY`, omitting those fields instead of writing invalid `*` tuple items ([#404](https://github.com/ErikSundvall/ehrtslib/issues/404)).
 

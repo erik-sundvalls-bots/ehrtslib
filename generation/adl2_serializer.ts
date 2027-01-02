@@ -627,11 +627,15 @@ export class ADL2Serializer {
     }
     if (cell instanceof openehr_am.C_PRIMITIVE_OBJECT && cell.item) {
       const assumed = (cell.item as { assumed_value?: unknown }).assumed_value;
-      const suffix = assumed !== undefined
-        ? `; ${
-          typeof assumed === "string" ? JSON.stringify(assumed) : String(assumed)
-        }`
-        : "";
+      const isReal = cell.item instanceof openehr_am.C_REAL ||
+        (cell.item instanceof openehr_am.C_STRING &&
+          (cell.rm_type_name ?? "").toUpperCase() === "REAL");
+      const assumedText = typeof assumed === "string"
+        ? JSON.stringify(assumed)
+        : isReal && typeof assumed === "number" && Number.isInteger(assumed)
+        ? `${assumed}.0`
+        : String(assumed);
+      const suffix = assumed !== undefined ? `; ${assumedText}` : "";
       if (
         cell.item instanceof openehr_am.C_STRING &&
         !(cell.item as { list?: string[] }).list?.length &&
