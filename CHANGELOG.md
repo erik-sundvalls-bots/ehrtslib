@@ -8,6 +8,7 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **ADL 1.4 concept comments.** `convertAdl14ToAdl2()` now removes the whole `concept` and `revision` sections when their text contains `z`, and parsing fails if an ADL artefact has a `definition` section that was not read ([#393](https://github.com/ErikSundvall/ehrtslib/issues/393)).
 - **ADL 1.4 constraint definitions.** Converting ADL 1.4 archetypes now preserves all nested and multilingual `constraint_definitions` entries in `term_definitions` and reports duplicate terminology keys ([#392](https://github.com/ErikSundvall/ehrtslib/issues/392)).
 - **ADL 1.4 ODIN key syntax.** The ODIN serializer now decides keyed (`["key"] = <...>`) versus bare (`key = <...>`) entries by position instead of by key name, so Hash entries such as `["licence"]` and `["other_contributors"]` in `other_details` are keyed and attributes such as `accreditation` stay bare. ADL 1.4 output can now be read by other ADL 1.4 parsers ([#391](https://github.com/ErikSundvall/ehrtslib/issues/391)).
 - **ADL 1.4 specialised archetype ids.** The ADL tokenizer now treats the ADL 1.4 keyword `specialise` like `specialize`, so a specialised ADL 1.4 archetype keeps its own `archetype_id` and records the parent in `parent_archetype_id`. Before, the id, `specialise` and the parent id were joined into one id, and OETs that use such an archetype failed to compile with "Archetype not found in repository" ([#390](https://github.com/ErikSundvall/ehrtslib/issues/390)).
