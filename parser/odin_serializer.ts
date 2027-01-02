@@ -49,49 +49,59 @@ function isPlainObject(value: OdinValue): value is OdinObject {
     (value as { _type?: string })._type !== "interval";
 }
 
-/** Known ODIN / resource attribute names — keep bare (not ["key"]). */
-const SCHEMA_ATTR_KEYS = new Set([
-  "language",
-  "author",
-  "text",
-  "description",
-  "purpose",
-  "use",
-  "misuse",
-  "keywords",
-  "copyright",
-  "id",
-  "members",
-  "lifecycle_state",
-  "original_language",
-  "translations",
+/**
+ * Attributes whose ODIN value is a Hash (or keyed container). Their entries are
+ * container keys and are written ["key"] = <...>, whatever the key is named.
+ */
+const HASH_VALUED_ATTRS = new Set([
   "original_author",
+  "author",
   "details",
+  "translations",
   "other_details",
-  "other_contributors",
-  "licence",
-  "license",
-  "custodian_namespace",
-  "custodian_organisation",
-  "custodian_organization",
-  "references",
-  "ip_acknowledgements",
-  "resource_package_uri",
-  "conversion_details",
-  "terminologies_available",
   "term_definitions",
   "term_bindings",
+  "constraint_definitions",
   "constraint_bindings",
-  "value_sets",
   "items",
+  "documentation",
+  "rm_visibility",
 ]);
 
-function shouldQuoteOdinKey(key: string, _val: OdinValue, _obj: OdinObject): boolean {
-  if (key.startsWith("[") || key.includes("[")) return true;
-  // Schema attributes stay bare: author = <…>, language = <…>
-  if (SCHEMA_ATTR_KEYS.has(key)) return false;
-  // Hash / map keys (lang codes, term codes, name/email/…): ["sv"], ["name"]
-  return true;
+/** Hashes whose keyed values are themselves Hashes (annotations, rm_overlay). */
+const NESTED_HASH_ATTRS = new Set(["documentation", "rm_visibility"]);
+
+/** How the entries of an ODIN object are written. */
+type EntryStyle = "attributes" | "keys";
+
+function isPlainIdentifier(key: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key);
+}
+
+/**
+ * Entry style of the object that is the value of key, where key is written
+ * in an object of the given style belonging to the Hash attribute hashAttr.
+ */
+function valueEntryStyle(
+  key: string,
+  val: OdinValue,
+  style: EntryStyle,
+  hashAttr: string | undefined,
+): { style: EntryStyle; hashAttr?: string } {
+  if (style === "attributes") {
+    return HASH_VALUED_ATTRS.has(key)
+      ? { style: "keys", hashAttr: key }
+      : { style: "attributes" };
+  }
+  if (hashAttr !== undefined && NESTED_HASH_ATTRS.has(hashAttr)) {
+    return { style: "keys", hashAttr };
+  }
+  if (hashAttr === "term_definitions" && isPlainObject(val) && !("items" in val)) {
+    // ADL2: language -> code -> term. ADL 1.4 wraps the codes in items.
+    return { style: "keys", hashAttr: "items" };
+  }
+  // Keyed values of translations, details, items, bindings: objects with attributes.
+  return { style: "attributes" };
 }
 
 export function serializeOdinValue(
@@ -99,6 +109,8 @@ export function serializeOdinValue(
   indent: string,
   level: number,
   keyHint?: string,
+  entryStyle: EntryStyle = "attributes",
+  hashAttr?: string,
 ): string {
   const pad = indent.repeat(level);
   if (value === null || value === undefined) {
@@ -126,11 +138,12 @@ export function serializeOdinValue(
   const obj = value as OdinObject;
   let out = "<\n";
   for (const [key, val] of Object.entries(obj)) {
-    const keyText = shouldQuoteOdinKey(key, val, obj)
-      ? `[${escapeString(key)}]`
-      : key;
+    const keyed = entryStyle === "keys" || !isPlainIdentifier(key);
+    const keyText = keyed ? `[${escapeString(key)}]` : key;
+    const child = valueEntryStyle(key, val, entryStyle, hashAttr);
     out += `${pad}${indent}${keyText} = ${
-      serializeOdinValue(val, indent, level + 1, key).trimStart()
+      serializeOdinValue(val, indent, level + 1, key, child.style, child.hashAttr)
+        .trimStart()
     }\n`;
   }
   out += `${pad}>`;
@@ -156,7 +169,7 @@ export function serializeLanguageSection(
     out += `    original_language = <${phrase}>\n`;
   }
   if (translations !== undefined) {
-    out += `    translations = ${serializeOdinValue(translations, indent, 2)}\n`;
+    out += `    translations = ${serializeOdinValue(translations, indent, 2, "translations", "keys", "translations")}\n`;
   }
   return out + "\n";
 }
@@ -172,16 +185,16 @@ export function serializeDescriptionSection(
   const bag = (desc ?? {}) as Record<string, OdinValue>;
   let out = "description\n";
   if (bag.original_author !== undefined) {
-    out += `    original_author = ${serializeOdinValue(bag.original_author, indent, 2)}\n`;
+    out += `    original_author = ${serializeOdinValue(bag.original_author, indent, 2, "original_author", "keys", "original_author")}\n`;
   }
   if (bag.details !== undefined) {
-    out += `    details = ${serializeOdinValue(bag.details, indent, 2)}\n`;
+    out += `    details = ${serializeOdinValue(bag.details, indent, 2, "details", "keys", "details")}\n`;
   }
   const otherDetails = extraOtherDetails
     ? { ...(bag.other_details as Record<string, OdinValue> | undefined), ...extraOtherDetails }
     : bag.other_details;
   if (otherDetails !== undefined) {
-    out += `    other_details = ${serializeOdinValue(otherDetails, indent, 2)}\n`;
+    out += `    other_details = ${serializeOdinValue(otherDetails, indent, 2, "other_details", "keys", "other_details")}\n`;
   }
   const lifeCode = codeStringOf(desc?.lifecycle_state);
   if (lifeCode) {
@@ -225,7 +238,7 @@ export function serializeComponentTerminologiesSection(
     keyed[archId] = { term_definitions: termDefs };
   }
   return `component_terminologies\n${
-    serializeOdinValue(keyed, indent, 2).trimStart()
+    serializeOdinValue(keyed, indent, 2, undefined, "keys").trimStart()
   }\n\n`;
 }
 
@@ -249,7 +262,7 @@ export function serializeTerminologySection(
       ]),
     );
   }
-  return `terminology\n    term_definitions = ${serializeOdinValue(keyed, indent, 2)}\n`;
+  return `terminology\n    term_definitions = ${serializeOdinValue(keyed, indent, 2, "term_definitions", "keys", "term_definitions")}\n`;
 }
 
 export function serializeAnnotationsSection(
@@ -260,7 +273,7 @@ export function serializeAnnotationsSection(
     return "";
   }
   return `annotations\n    documentation = ${
-    serializeOdinValue(documentation, indent, 2).trimStart()
+    serializeOdinValue(documentation, indent, 2, "documentation", "keys", "documentation").trimStart()
   }\n\n`;
 }
 
@@ -272,6 +285,6 @@ export function serializeRmOverlaySection(
     return "";
   }
   return `rm_overlay\n    rm_visibility = ${
-    serializeOdinValue(rmVisibility, indent, 2).trimStart()
+    serializeOdinValue(rmVisibility, indent, 2, "rm_visibility", "keys", "rm_visibility").trimStart()
   }\n\n`;
 }
