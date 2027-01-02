@@ -366,6 +366,7 @@ function parseLanguageBlocks(block: string): Map<string, string> {
         depth--;
         if (depth === 0) {
           langs.set(m[1], block.slice(open + 1, i));
+          re.lastIndex = i + 1; // Nested term entries are not languages.
           break;
         }
       }
@@ -386,6 +387,17 @@ function mergeLanguageTermBlocks(
     const termInner = termLangs.get(lang) ?? "";
     const termEntries = parseTermTableEntries(termInner);
     const constraintEntries = parseTermTableEntries(constraintInner);
+    for (const table of ["term_definitions", "constraint_definitions"]) {
+      const entries = table === "term_definitions" ? termEntries : constraintEntries;
+      const seen = new Set<string>();
+      for (const { code } of entries) {
+        if (seen.has(code)) {
+          throw new Error("Duplicate key '" + code + "' in " + table +
+            " for language '" + lang + "'.");
+        }
+        seen.add(code);
+      }
+    }
     const byCode = new Map(termEntries.map((e) => [e.code, e]));
 
     for (const ce of constraintEntries) {
@@ -470,10 +482,14 @@ function mergeConstraintDefinitionsIntoTermDefinitions(
   }
   const before = text.slice(0, termOpen + 1);
   const after = text.slice(termClose);
-  const withoutConstraint = after.replace(
-    /\s*constraint_definitions\s*=\s*<[\s\S]*?>\s*/i,
-    "",
-  );
+  let withoutConstraint = after;
+  const constraintMatch = /\s*constraint_definitions\s*=\s*</i.exec(after);
+  if (constraintMatch) {
+    const end = constraintMatch.index + constraintMatch[0].length +
+      constraintBody.length + 1;
+    withoutConstraint = after.slice(0, constraintMatch.index) +
+      after.slice(end).replace(/^\s+/, "");
+  }
   return `${before}\n${merged}\n    ${withoutConstraint}`;
 }
 
