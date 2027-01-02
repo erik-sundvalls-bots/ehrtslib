@@ -8,6 +8,7 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **ADL 1.4 code constraints.** `ADL14Serializer` writes lists of local and external codes as one ADL 1.4 constraint and preserves assumed values ([#402](https://github.com/ErikSundvall/ehrtslib/issues/402)).
 - **ADL 1.4 quantity constraints.** `ADL14Serializer` writes quantity constraints with partially unconstrained fields as `C_DV_QUANTITY`, omitting those fields instead of writing invalid `*` tuple items ([#404](https://github.com/ErikSundvall/ehrtslib/issues/404)).
 
 - **ADL 1.4 local terminology codes.** `ADL14Serializer` now writes single local terminology constraints, ordinal tuple codes and quantity properties as `[local::at…]` instead of bare `[at…]` ([#403](https://github.com/ErikSundvall/ehrtslib/issues/403)).
