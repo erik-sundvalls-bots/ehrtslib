@@ -59,6 +59,22 @@ export function mapDescription(
   if (descriptionData.original_author !== undefined) {
     bag.original_author = descriptionData.original_author;
   }
+  const contributors = descriptionData.other_contributors;
+  if (contributors !== undefined && contributors !== null) {
+    // ODIN returns a single-element list as the element itself and <> as {}.
+    const list = Array.isArray(contributors)
+      ? [...contributors]
+      : typeof contributors === "object" &&
+          Object.keys(contributors).length === 0
+      ? []
+      : [contributors];
+    if (!list.every((v) => typeof v === "string")) {
+      throw new Error(
+        "description.other_contributors must be a list of strings",
+      );
+    }
+    bag.other_contributors = list;
+  }
   if (descriptionData.details !== undefined) {
     bag.details = descriptionData.details;
   }
