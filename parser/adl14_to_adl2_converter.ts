@@ -70,6 +70,19 @@ export function convertAdl14ToAdl2(
 
   let text = source.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
 
+  // Protect multiline strings from textual conversion passes (#394).
+  const multiline: string[] = [];
+  let marker = "ADL14MULTILINE";
+  while (text.includes(marker)) marker += "_";
+  text = text.replace(
+    /--[^\n]*|\{\/(?:\\.|[^/\\\n])*\/|"(?:[^"\\]|\\[\s\S])*"/g,
+    (match) => {
+      if (!match.startsWith('"') || !match.includes("\n")) return match;
+      multiline.push(match);
+      return '"' + marker + String(multiline.length - 1) + '"';
+    },
+  );
+
   text = normalizeArchetypeHeader(text, opts, warnings);
   text = removeStandaloneSections(text, ["concept", "revision"], warnings);
   text = renameSectionKeyword(text, "ontology", "terminology");
@@ -87,6 +100,13 @@ export function convertAdl14ToAdl2(
   text = convertAdl14DomainTypeBlocks(text, warnings, codeScopes, options);
   text = stripDeprecatedMatchesAny(text);
   text = normalizeArchetypeHridVersion(text, warnings);
+
+  if (multiline.length > 0) {
+    text = text.replace(
+      new RegExp('"' + marker + '(\\d+)"', "g"),
+      (match, index: string) => multiline[Number(index)] ?? match,
+    );
+  }
 
   return { adl2Text: text, converted: true, warnings };
 }
