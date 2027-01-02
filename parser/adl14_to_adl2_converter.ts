@@ -570,7 +570,7 @@ function convertAdl14DomainTypeBlocks(
     if (!/^definition\b/i.test(sec.header.trim())) return sec.raw;
     const qty = convertCDvQuantityBlocksInBody(sec.body);
     quantityCount += qty.count;
-    const ord = convertOrdinalShorthandInBody(qty.body, codeScopes, options);
+    const ord = convertOrdinalShorthandInBody(qty.body, codeScopes, warnings, options);
     ordinalCount += ord.count;
     const changed = qty.count > 0 || ord.count > 0;
     return changed ? sec.header + "\n" + ord.body : sec.raw;
@@ -661,17 +661,37 @@ function skipWsAndLineComments(text: string, idx: number): number {
   return i;
 }
 
+// DV_ORDINAL.value is an Integer (RM 1.0.x); DV_SCALE allows Real (RM 1.1).
+function hasFraction(value: string): boolean {
+  const dot = value.indexOf(".");
+  return dot >= 0 && /[1-9]/.test(value.slice(dot + 1));
+}
+
+function toIntegerText(value: string): string {
+  const dot = value.indexOf(".");
+  if (dot < 0) return value;
+  const whole = value.slice(0, dot);
+  return /^-?0+$/.test(whole) ? "0" : whole;
+}
+
+function toRealText(value: string): string {
+  return value.includes(".") ? value : value + ".0";
+}
+
 function convertOrdinalShorthandInBody(
   body: string,
   codeScopes: { nodeIds: Set<string>; valueCodes: Set<string> },
+  warnings: string[],
   options?: Adl2CodingOptions,
 ): { body: string; count: number } {
   let out = "";
   let pos = 0;
   let count = 0;
+  let normalizedCount = 0;
+  let scaleCount = 0;
   const len = body.length;
-  const itemRe = /([+-]?\d+)\s*\|\s*\[([^:\]]+)::([^\]]+)\]/y;
-  const assumedRe = /([+-]?\d+)/y;
+  const itemRe = /([+-]?\d+(?:\.\d+)?)\s*\|\s*\[([^:\]]+)::([^\]]+)\]/y;
+  const assumedRe = /([+-]?\d+(?:\.\d+)?)/y;
 
   while (pos < len) {
     const ch = body[pos];
@@ -769,6 +789,24 @@ function convertOrdinalShorthandInBody(
         const innerIndent = baseIndent + step;
         const rowIndent = innerIndent + step;
 
+        // Map the whole list to DV_SCALE if any value needs a fraction.
+        const isScale = items.some((item) => hasFraction(item.value)) ||
+          (assumedValue !== undefined && hasFraction(assumedValue));
+        if (isScale) {
+          scaleCount++;
+          for (const item of items) item.value = toRealText(item.value);
+        } else {
+          const decimal = items.some((item) => item.value.includes(".")) ||
+            (assumedValue !== undefined && assumedValue.includes("."));
+          if (decimal) {
+            normalizedCount++;
+            for (const item of items) item.value = toIntegerText(item.value);
+            if (assumedValue !== undefined) {
+              assumedValue = toIntegerText(assumedValue);
+            }
+          }
+        }
+
         let assumedUsed = false;
         const formattedRows = items.map((item) => {
           let symbolCode: string;
@@ -795,7 +833,7 @@ function convertOrdinalShorthandInBody(
           return `${rowIndent}[${valueCell}, {${symbolCode}}]`;
         });
 
-        out += `DV_ORDINAL matches {\n${innerIndent}[value, symbol] matches {\n${
+        out += `${isScale ? "DV_SCALE" : "DV_ORDINAL"} matches {\n${innerIndent}[value, symbol] matches {\n${
           formattedRows.join(",\n")
         }\n${innerIndent}}\n${baseIndent}}`;
         pos = lastEnd;
@@ -808,6 +846,18 @@ function convertOrdinalShorthandInBody(
     pos++;
   }
 
+  if (normalizedCount > 0) {
+    warnings.push(
+      "Normalized whole-number decimal values to integers in " + normalizedCount +
+        " ADL 1.4 DV_ORDINAL shorthand block(s); DV_ORDINAL.value is an Integer.",
+    );
+  }
+  if (scaleCount > 0) {
+    warnings.push(
+      "Converted " + scaleCount +
+        " ADL 1.4 ordinal shorthand block(s) with fractional values to DV_SCALE, which requires RM 1.1.",
+    );
+  }
   return { body: out, count };
 }
 

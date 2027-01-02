@@ -8,6 +8,7 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **Decimal ADL 1.4 ordinal values.** `parseAdl` now accepts decimal ordinal shorthand: whole-number values such as `0.0` become integer `DV_ORDINAL` values, and lists with fractional values become `DV_SCALE`, in both cases with a warning ([#395](https://github.com/ErikSundvall/ehrtslib/issues/395)).
 - **ADL 1.4 concept comments.** `convertAdl14ToAdl2()` now removes the whole `concept` and `revision` sections when their text contains `z`, and parsing fails if an ADL artefact has a `definition` section that was not read ([#393](https://github.com/ErikSundvall/ehrtslib/issues/393)).
 - **ADL 1.4 constraint definitions.** Converting ADL 1.4 archetypes now preserves all nested and multilingual `constraint_definitions` entries in `term_definitions` and reports duplicate terminology keys ([#392](https://github.com/ErikSundvall/ehrtslib/issues/392)).
 - **ADL 1.4 ODIN key syntax.** The ODIN serializer now decides keyed (`["key"] = <...>`) versus bare (`key = <...>`) entries by position instead of by key name, so Hash entries such as `["licence"]` and `["other_contributors"]` in `other_details` are keyed and attributes such as `accreditation` stay bare. ADL 1.4 output can now be read by other ADL 1.4 parsers ([#391](https://github.com/ErikSundvall/ehrtslib/issues/391)).
