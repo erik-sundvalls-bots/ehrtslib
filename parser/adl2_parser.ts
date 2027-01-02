@@ -202,6 +202,7 @@ export class ADL2Parser {
     }
 
     // Parse sections
+    const sectionsStart = this.position;
     while (!this.isAtEnd()) {
       if (this.check(TokenType.LANGUAGE)) {
         this.parseLanguageSection(archetype);
@@ -226,6 +227,30 @@ export class ADL2Parser {
       } else {
         // Unknown section or end of file
         break;
+      }
+    }
+
+    // Partial input may omit the definition, but a definition present in the
+    // input, or parsing that stopped on unexpected content, must not silently
+    // produce an artefact without one (#393).
+    if (!archetype.definition) {
+      let hasDefinitionSection = false;
+      for (let i = sectionsStart; i < this.tokens.length; i++) {
+        const type = this.tokens[i].type;
+        if (type === TokenType.TEMPLATE_OVERLAY) break;
+        if (type === TokenType.DEFINITION) {
+          hasDefinitionSection = true;
+          break;
+        }
+      }
+      if (!this.isAtEnd() && !this.check(TokenType.TEMPLATE_OVERLAY)) {
+        const token = this.peek();
+        this.errors.push(
+          `Parse error at line ${token.line}, column ${token.column}: ` +
+            `Missing definition for '${archetypeId}': unexpected '${token.value}'`,
+        );
+      } else if (hasDefinitionSection) {
+        this.errors.push(`Missing definition for '${archetypeId}'`);
       }
     }
 

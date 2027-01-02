@@ -148,7 +148,7 @@ function removeStandaloneSections(
   let result = text;
   for (const name of sectionNames) {
     const re = new RegExp(
-      `^(${name})[ \\t]*\\n([\\s\\S]*?)(?=^(?:language|description|definition|ontology|terminology|rules|annotations|rm_overlay|concept|revision|archetype|template|operational_template)\\b|\\Z)`,
+      `^(${name})[ \\t]*\\n([\\s\\S]*?)(?=^(?:language|description|definition|ontology|terminology|rules|annotations|rm_overlay|concept|revision|archetype|template|operational_template)\\b|(?![\\s\\S]))`,
       "gim",
     );
     if (re.test(result)) {
