@@ -25,6 +25,54 @@ export interface Adl14SerializerConfig {
   rmRelease?: string;
 }
 
+/** ADL 1.4 terminology constraints name their terminology, including local ones. */
+class Adl14DefinitionSerializer extends ADL2Serializer {
+  private codeListDepth = 0;
+
+  protected override formatTermCode(
+    terminologyId: string | undefined,
+    code: string,
+  ): string {
+    const formatted = super.formatTermCode(terminologyId, code);
+    const tid = terminologyId?.trim();
+    if (
+      this.codeListDepth === 0 && (!tid || tid.toLowerCase() === "local") &&
+      /^(at|id)[0-9]+(?:[.][0-9]+)*$/i.test(code)
+    ) {
+      return "[local::" + code + "]";
+    }
+    // Keep ac codes bare until value sets are expanded; [ac…] is valid ADL 1.4.
+    return formatted;
+  }
+
+  private writeTermCodes(codes: string[] | undefined, write: () => string): string {
+    // Multiple codes are separate bracketed constraints for now (#402).
+    if (!codes || codes.length < 2) return write();
+    this.codeListDepth++;
+    try {
+      return write();
+    } finally {
+      this.codeListDepth--;
+    }
+  }
+
+  protected override serializeTerminologyCode(
+    term: openehr_am.C_TERMINOLOGY_CODE,
+    level: number,
+  ): string {
+    const codes = (term as openehr_am.C_TERMINOLOGY_CODE & { code_list?: string[] }).code_list;
+    return this.writeTermCodes(codes, () => super.serializeTerminologyCode(term, level));
+  }
+
+  protected override serializeCodedText(
+    coded: openehr_am.C_CODED_TEXT,
+    level: number,
+  ): string {
+    const codes = (coded as { code_list?: string[] }).code_list;
+    return this.writeTermCodes(codes, () => super.serializeCodedText(coded, level));
+  }
+}
+
 export class ADL14Serializer {
   private config: Required<Adl14SerializerConfig>;
   private inner: ADL2Serializer;
@@ -36,7 +84,7 @@ export class ADL14Serializer {
       indent: config?.indent ?? "    ",
       rmRelease: config?.rmRelease ?? "1.0.4",
     };
-    this.inner = new ADL2Serializer({ indent: this.config.indent });
+    this.inner = new Adl14DefinitionSerializer({ indent: this.config.indent });
   }
 
   serialize(archetype: openehr_am.ARCHETYPE): string {
