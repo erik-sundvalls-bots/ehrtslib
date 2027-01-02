@@ -174,6 +174,15 @@ export function serializeDescriptionSection(
   if (bag.original_author !== undefined) {
     out += `    original_author = ${serializeOdinValue(bag.original_author, indent, 2)}\n`;
   }
+  if (bag.other_contributors != null) {
+    if (
+      !Array.isArray(bag.other_contributors) ||
+      !bag.other_contributors.every((v) => typeof v === "string")
+    ) {
+      throw new Error("description.other_contributors must be a list of strings");
+    }
+    out += `    other_contributors = ${serializeOdinValue(bag.other_contributors, indent, 2)}\n`;
+  }
   if (bag.details !== undefined) {
     out += `    details = ${serializeOdinValue(bag.details, indent, 2)}\n`;
   }
