@@ -8,6 +8,11 @@ Add an entry under **Unreleased** in every PR that changes user-visible behaviou
 
 ## [Unreleased]
 
+- **ADL 1.4 code constraints.** `ADL14Serializer` writes lists of local and external codes as one ADL 1.4 constraint and preserves assumed values ([#402](https://github.com/ErikSundvall/ehrtslib/issues/402)).
+- **ADL 1.4 quantity constraints.** `ADL14Serializer` writes quantity constraints with partially unconstrained fields as `C_DV_QUANTITY`, omitting those fields instead of writing invalid `*` tuple items ([#404](https://github.com/ErikSundvall/ehrtslib/issues/404)).
+
+- **ADL 1.4 local terminology codes.** `ADL14Serializer` now writes single local terminology constraints, ordinal tuple codes and quantity properties as `[local::at…]` instead of bare `[at…]` ([#403](https://github.com/ErikSundvall/ehrtslib/issues/403)).
+- **ADL description contributors.** `description.other_contributors` is preserved through parsing, ADL 1.4 and ADL 2 serialisation, and re-parsing ([#405](https://github.com/ErikSundvall/ehrtslib/issues/405)).
 - **Decimal ADL 1.4 ordinal values.** `parseAdl` now accepts decimal ordinal shorthand: whole-number values such as `0.0` become integer `DV_ORDINAL` values, and lists with fractional values become `DV_SCALE`, in both cases with a warning ([#395](https://github.com/ErikSundvall/ehrtslib/issues/395)).
 - **ADL 1.4 concept comments.** `convertAdl14ToAdl2()` now removes the whole `concept` and `revision` sections when their text contains `z`, and parsing fails if an ADL artefact has a `definition` section that was not read ([#393](https://github.com/ErikSundvall/ehrtslib/issues/393)).
 - **ADL 1.4 constraint definitions.** Converting ADL 1.4 archetypes now preserves all nested and multilingual `constraint_definitions` entries in `term_definitions` and reports duplicate terminology keys ([#392](https://github.com/ErikSundvall/ehrtslib/issues/392)).

@@ -27,6 +27,11 @@ import {
 import { serializeRulesSection } from "../parser/rules_serializer.ts";
 import { CONSTRAINT_STATUS_NAMES } from "../parser/cadl_parser.ts";
 import {
+  ADL14_ASSUMED_SEPARATOR,
+  assumedCodePhrase,
+  usesAdl14CodeConstraints,
+} from "./adl14_code_constraints.ts";
+import {
   isDurationPattern,
   parseDurationPatternConstraint,
 } from "../parser/adl_primitive_literals.ts";
@@ -842,8 +847,22 @@ export class ADL2Serializer {
     if (!codes.length) {
       return `${indent}${term.rm_type_name || "CODE_PHRASE"}\n`;
     }
-    const body = codes.map((code) => this.formatTermCode(runtime.terminology_id, code))
+    let body = codes.map((code) => this.formatTermCode(runtime.terminology_id, code))
       .join(", ");
+    if (usesAdl14CodeConstraints(this)) {
+      const assumed = assumedCodePhrase(term.assumed_value, runtime.terminology_id);
+      if (assumed) {
+        // Unqualified [ac1; at2] is stored with its assumed value appended.
+        if (
+          codes.length === 2 && /^ac[0-9]+(?:[.][0-9]+)*$/i.test(codes[0]) &&
+          codes[1] === assumed.code
+        ) {
+          body = this.formatTermCode(runtime.terminology_id, codes[0]);
+        }
+        body += ADL14_ASSUMED_SEPARATOR +
+          this.formatTermCode(assumed.terminology, assumed.code);
+      }
+    }
     const statusName = CONSTRAINT_STATUS_NAMES[term.constraint_status?.value ?? -1];
     return `${indent}${statusName ? statusName + " " : ""}${body}\n`;
   }
