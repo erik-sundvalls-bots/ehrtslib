@@ -618,6 +618,7 @@ export class ADL2Tokenizer {
       case "EXISTENCE":
         return TokenType.EXISTENCE;
       case "SPECIALIZE":
+      case "SPECIALISE": // ADL 1.4 spelling (#390)
         return TokenType.SPECIALIZE;
       case "USE_ARCHETYPE":
       case "USE":

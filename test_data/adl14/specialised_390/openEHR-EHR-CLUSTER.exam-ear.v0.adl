@@ -1,0 +1,36 @@
+﻿archetype (adl_version=1.4; uid=99bd6f87-6ef1-444b-860c-b916bc832975)
+	openEHR-EHR-CLUSTER.exam-ear.v0
+specialise
+	openEHR-EHR-CLUSTER.exam.v2
+
+concept
+	[at0000.1]	-- Examination of an ear
+language
+	original_language = <[ISO_639-1::en]>
+description
+	lifecycle_state = <"published">
+definition
+	CLUSTER[at0000.1] matches {	-- Examination of an ear
+		items cardinality matches {1..*; unordered} matches {
+			ELEMENT[at0004] occurrences matches {0..1} matches {	-- Clinical description
+				value matches {
+					DV_TEXT matches {*}
+				}
+			}
+		}
+	}
+ontology
+	term_definitions = <
+		["en"] = <
+			items = <
+				["at0000.1"] = <
+					text = <"Examination of an ear">
+					description = <"Findings observed during a physical examination of an ear.">
+				>
+				["at0004"] = <
+					text = <"Clinical description">
+					description = <"Narrative description of the overall findings observed during the examination.">
+				>
+			>
+		>
+	>
