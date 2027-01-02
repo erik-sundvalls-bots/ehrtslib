@@ -1193,6 +1193,27 @@ export class CadlParser {
       const list = scaleListFromTuple(scaleTuple);
       if (list.length) (s as { list?: openehr_am.ORDINAL[] }).list = list;
     }
+    if (scaleTuple) {
+      const valIdx = tupleColumnNames(scaleTuple).indexOf("value");
+      if (valIdx >= 0) {
+        for (const row of scaleTuple.tuples ?? []) {
+          const cell = row.members?.[valIdx];
+          const assumed = cell instanceof openehr_am.C_PRIMITIVE_OBJECT
+            ? (cell.item as { assumed_value?: unknown } | undefined)?.assumed_value
+            : undefined;
+          if (assumed !== undefined) {
+            const n = typeof assumed === "number" ? assumed : Number(assumed);
+            const match = scaleListFromTuple(scaleTuple).find((item) =>
+              item.value === n
+            );
+            if (match) {
+              s.assumed_value = match as unknown as openehr_base.Any;
+              break;
+            }
+          }
+        }
+      }
+    }
     if (!(s as { list?: openehr_am.ORDINAL[] }).list?.length) {
       const legacy = this.legacyOrdinalListFromAttributes(obj);
       if (legacy.length) (s as { list?: openehr_am.ORDINAL[] }).list = legacy;

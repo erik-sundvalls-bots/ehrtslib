@@ -1,0 +1,75 @@
+archetype (adl_version=1.4)
+	openEHR-DEMOGRAPHIC-CLUSTER.constraint_terms_392.v0
+
+language
+	original_language = <[ISO_639-1::en]>
+
+definition
+	CLUSTER[at0000] matches {
+		items matches {
+			ELEMENT[at0001] occurrences matches {0..1} matches {
+				value matches {
+					DV_CODED_TEXT matches {
+						defining_code matches {
+							[ac0001]
+						}
+					}
+				}
+			}
+		}
+	}
+
+ontology
+	term_definitions = <
+		["en"] = <
+			items = <
+				["at0000"] = <
+					text = <"Identifier">
+					description = <"Identifier for a person.">
+				>
+				["at0001"] = <
+					text = <"City">
+					description = <"City of issue.">
+				>
+			>
+		>
+		["sv"] = <
+			items = <
+				["at0000"] = <
+					text = <"Identifierare">
+					description = <"Identifierare för en person.">
+				>
+				["at0001"] = <
+					text = <"Stad">
+					description = <"Stad där identifieraren utfärdades.">
+				>
+			>
+		>
+	>
+	constraint_definitions = <
+		["en"] = <
+			items = <
+				["ac0001"] = <
+					text = <"City codes">
+					description = <"Valid codes for cities.">
+				>
+				["ac0002"] = <
+					text = <"Country codes">
+					description = <"Valid codes for countries.">
+				>
+			>
+		>
+		["sv"] = <
+			items = <
+				["ac0001"] = <
+					text = <"Stadskoder">
+					description = <"Giltiga koder för städer.">
+				>
+				["ac0002"] = <
+					text = <"Landskoder">
+					description = <"Giltiga koder för länder.">
+				>
+			>
+		>
+	>
+

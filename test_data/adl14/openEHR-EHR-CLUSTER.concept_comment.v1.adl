@@ -1,0 +1,34 @@
+archetype (adl_version=1.4)
+	openEHR-EHR-CLUSTER.concept_comment.v1
+
+concept
+	[at0000]	-- IGA eczema (TREAT)
+language
+	original_language = <[ISO_639-1::en]>
+
+definition
+	CLUSTER[at0000] matches {
+		items matches {
+			ELEMENT[at0001] matches {
+				value matches {
+					DV_TEXT
+				}
+			}
+		}
+	}
+
+ontology
+	term_definitions = <
+		["en"] = <
+			items = <
+				["at0000"] = <
+					text = <"Example">
+					description = <"Example">
+				>
+				["at0001"] = <
+					text = <"Value">
+					description = <"Value">
+				>
+			>
+		>
+	>

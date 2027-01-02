@@ -1,0 +1,62 @@
+archetype (adl_version=1.4)
+	openEHR-EHR-CLUSTER.example.v1
+
+concept
+	[at0000] -- An unmatched quote " in a comment
+
+language
+	original_language = <[ISO_639-1::en]>
+
+description
+	original_author = <["name"] = <"A">>
+	lifecycle_state = <"Initial">
+	details = <
+		["en"] = <
+			language = <[ISO_639-1::en]>
+			purpose = <"Purpose">
+			use = <"Use cases:
+- first bullet
+- second bullet
+-- not a comment
+<less and greater>
+ontology
+definition
+  matches {*} [at0001]
+	She said \"quoted\" and wrote a backslash \\ at the end.
+\$& ADL14MULTILINE0
+">
+		>
+	>
+
+definition
+	CLUSTER[at0000] matches {
+		items matches {
+			ELEMENT[at0001] matches {
+				value matches {
+					DV_DURATION matches {
+						value matches {|>-P1Y|}
+					}
+				}
+			}
+		}
+	}
+
+ontology
+	term_definitions = <
+		["en"] = <
+			items = <
+				["at0000"] = <
+					text = <"Example">
+					description = <"Term description:
+  - indented bullet
+  -- literal dashes and < > 
+  escaped \"quote\"
+					">
+				>
+				["at0001"] = <
+					text = <"Item">
+					description = <"Item description.">
+				>
+			>
+		>
+	>

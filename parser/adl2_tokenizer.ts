@@ -5,6 +5,8 @@
  * Converts ADL2 text into a stream of tokens for the parser.
  */
 
+import { isDurationAtom } from "./adl_primitive_literals.ts";
+
 export enum TokenType {
   // Keywords
   ARCHETYPE = "ARCHETYPE",
@@ -267,6 +269,20 @@ export class ADL2Tokenizer {
       return this.scanString(startLine, startColumn);
     }
     
+    // Negative ISO 8601 duration, e.g. |>-P1Y| (#394)
+    if (char === "-" && (this.peekNext() === "P" || this.peekNext() === "p")) {
+      let end = this.position + 2;
+      while (end < this.input.length && /[0-9A-Za-z.]/.test(this.input[end])) {
+        if (this.input[end] === "." && this.input[end + 1] === ".") break;
+        end++;
+      }
+      const literal = this.input.slice(this.position, end);
+      if (isDurationAtom(literal)) {
+        while (this.position < end) this.advance();
+        return this.makeToken(TokenType.IDENTIFIER, literal, startLine, startColumn);
+      }
+    }
+
     // Numbers
     if (this.isDigit(char) || (char === "-" && this.isDigit(this.peekNext()))) {
       return this.scanNumber(startLine, startColumn);
@@ -618,6 +634,7 @@ export class ADL2Tokenizer {
       case "EXISTENCE":
         return TokenType.EXISTENCE;
       case "SPECIALIZE":
+      case "SPECIALISE": // ADL 1.4 spelling (#390)
         return TokenType.SPECIALIZE;
       case "USE_ARCHETYPE":
       case "USE":

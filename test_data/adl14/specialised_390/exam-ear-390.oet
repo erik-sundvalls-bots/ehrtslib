@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<template xmlns="openEHR/v1/Template">
+    <id>exam-ear-390</id>
+    <name>exam-ear-390</name>
+    <definition archetype_id="openEHR-EHR-CLUSTER.exam-ear.v0" concept_name="Examination of an ear" name="Examination of an ear">
+    </definition>
+</template>
